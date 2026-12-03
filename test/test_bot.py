@@ -310,6 +310,7 @@ class TestBot(unittest.TestCase):
         plugin_interface_instance.shutdown_plugin.assert_called_once()  # Make sure the plugin was gracefully shut down
         reactor_instance.server.assert_called_once()  # Make sure we create the server
         server_mock.connect.assert_called_once()  # Make sure we try to connect to the server
+        self.assertIsNone(server_mock.connect.await_args.kwargs["password"])
         reactor_instance.process_forever.assert_called_once()  # Make sure the reactor runs forever
 
 

@@ -551,6 +551,7 @@ class Bot:
                     nickname=self.settings["nickname"],
                     ircname=self.settings["realname"],
                     username=self.settings["username"],
+                    password=server_settings.get("password"),
                     connect_factory=factory,
                 )
             )
