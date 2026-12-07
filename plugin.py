@@ -2,6 +2,7 @@ import asyncio
 import logging
 import locale
 import threading
+import time
 import zmq
 import zmq.asyncio
 import tempfile
@@ -30,6 +31,7 @@ class Plugin:
     """
 
     HEARTBEAT_INTERVAL_SECONDS = 1
+    HEARTBEAT_TIMEOUT_SECONDS = 30
 
     def __init__(self, name):
 
@@ -58,6 +60,8 @@ class Plugin:
         self._poller.register(self._socket_workers, zmq.POLLIN)
 
         self.name = name
+        self.last_bot_heartbeat = time.monotonic()
+        self.heartbeat_timeout_seconds = self.HEARTBEAT_TIMEOUT_SECONDS
 
         self.main_thread_ident = threading.current_thread().ident
         logging.info(f"Plugin.init {self.main_thread_ident}, ipc://ipc_plugin_{name}")
@@ -77,6 +81,12 @@ class Plugin:
 
     def _recieve(self, data):
         func_name = data["function"]
+        if func_name == "_heartbeat":
+            self.last_bot_heartbeat = time.monotonic()
+            if data["params"]:
+                self.heartbeat_timeout_seconds = data["params"][0]
+            return
+
         if func_name.startswith("on_") or func_name in ["started", "update", "shutdown"]:
             try:
                 func = getattr(self, func_name)
@@ -99,6 +109,11 @@ class Plugin:
 
     async def _heartbeat_loop(self):
         while True:
+            if time.monotonic() - self.last_bot_heartbeat > self.heartbeat_timeout_seconds:
+                logging.error("Plugin %s lost contact with bot; exiting", self.name)
+                self.shutdown()
+                return
+
             self._call("_heartbeat")
             await asyncio.sleep(self.HEARTBEAT_INTERVAL_SECONDS)
 
