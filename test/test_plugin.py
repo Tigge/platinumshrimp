@@ -96,8 +96,37 @@ class TestPlugin(unittest.TestCase):
 class TestPluginHeartbeat(unittest.IsolatedAsyncioTestCase):
     async def test_heartbeat_loop_sends_heartbeat(self):
         plugin = DummyPlugin()
-        with patch("plugin.asyncio.sleep", new=AsyncMock(side_effect=asyncio.CancelledError)):
+        plugin.last_bot_heartbeat = 1
+        plugin.heartbeat_timeout_seconds = 30
+        with (
+            patch("plugin.time.monotonic", return_value=2),
+            patch("plugin.asyncio.sleep", new=AsyncMock(side_effect=asyncio.CancelledError)),
+        ):
             with self.assertRaises(asyncio.CancelledError):
                 await plugin._heartbeat_loop()
 
         plugin._call.assert_called_once_with("_heartbeat")
+
+    def test_receive_bot_heartbeat_refreshes_timeout(self):
+        plugin = DummyPlugin()
+        plugin.last_bot_heartbeat = 0
+        plugin.heartbeat_timeout_seconds = 30
+
+        with patch("plugin.time.monotonic", return_value=42):
+            plugin._recieve({"function": "_heartbeat", "params": [10]})
+
+        self.assertEqual(plugin.last_bot_heartbeat, 42)
+        self.assertEqual(plugin.heartbeat_timeout_seconds, 10)
+
+    async def test_heartbeat_loop_shuts_down_after_bot_heartbeat_timeout(self):
+        plugin = DummyPlugin()
+        plugin.last_bot_heartbeat = 10
+        plugin.heartbeat_timeout_seconds = 5
+        plugin.shutdown = MagicMock()
+
+        with patch("plugin.time.monotonic", return_value=16):
+            with self.assertLogs("root", level="ERROR"):
+                await plugin._heartbeat_loop()
+
+        plugin.shutdown.assert_called_once_with()
+        plugin._call.assert_not_called()
