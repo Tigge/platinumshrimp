@@ -433,6 +433,7 @@ class Bot:
 
     async def plugin_update(self, plugin):
         while True:
+            plugin._heartbeat(self.plugin_heartbeat_timeout)
             plugin.update()
             await asyncio.sleep(1)
 

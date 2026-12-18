@@ -120,6 +120,18 @@ class TestBot(unittest.TestCase):
         bot._restart_plugin.assert_not_awaited()
 
     @patch("bot.settings")
+    def test_plugin_update_sends_bot_heartbeat(self, mock_settings):
+        bot = self.create_bot(mock_settings)
+        plugin = MagicMock()
+
+        with patch("bot.asyncio.sleep", new=AsyncMock(side_effect=asyncio.CancelledError)):
+            with self.assertRaises(asyncio.CancelledError):
+                self.loop.run_until_complete(bot.plugin_update(plugin))
+
+        plugin._heartbeat.assert_called_once_with(bot.plugin_heartbeat_timeout)
+        plugin.update.assert_called_once_with()
+
+    @patch("bot.settings")
     def test_check_plugin_health_restarts_plugin_after_heartbeat_timeout(self, mock_settings):
         bot = self.create_bot(mock_settings)
         bot.plugin_heartbeat_timeout = 5
