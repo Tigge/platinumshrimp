@@ -36,7 +36,7 @@ class Plugin:
         locale.setlocale(locale.LC_ALL, "")
         logging.basicConfig(
             filename=name + ".log",
-            level=logging.DEBUG,
+            level=logging.INFO,
             format="%(asctime)s - %(levelname)s - %(message)s",
         )
 
@@ -93,7 +93,7 @@ class Plugin:
         asyncio.get_event_loop().stop()
 
     def _call(self, function, *args):
-        logging.info("Plugin.call %s", self.threading_data.__dict__)
+        logging.debug("Plugin.call %s", self.threading_data.__dict__)
         socket = self.threading_data.call_socket
         socket.send_json({"function": function, "params": args})
 
