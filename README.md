@@ -76,7 +76,8 @@ default one will be created on the first run.
     "libera": {
       "host": "irc.libera.chat",
       "port": 6697,
-      "ssl": true
+      "ssl": true,
+      "nickname": "liberabot"
     }
   },
   "plugins": {
@@ -103,7 +104,10 @@ default one will be created on the first run.
 
 ### Configuration Fields
 
-- **nickname/realname/username**: The bot's identity on IRC.
+- **nickname/realname/username**: The bot's default IRC identity. These existing
+  global settings remain supported; a server can optionally override any of
+  them inside its `servers.<name>` configuration. Unspecified server values
+  fall back to the corresponding global setting.
 - **servers**: A map of server configurations. Each server needs a `host` and
   `port`. Set `ssl: true` for secure connections.
 - **plugins**: A map of plugins to load and their specific settings.

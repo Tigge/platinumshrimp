@@ -243,6 +243,13 @@ class Bot:
         self.reconnect_tasks = {}
         self.reconnect_max_retries = self.settings.get("reconnect", {}).get("max_retries")
 
+    def _identity_for_server(self, server_name):
+        server_settings = self.settings["servers"][server_name]
+        return {
+            identity: server_settings.get(identity, self.settings.get(identity))
+            for identity in ("nickname", "realname", "username")
+        }
+
     async def unload_plugin(self, name):
         plugin = next((p for p in self.plugins if p.name == name), None)
         if plugin:
@@ -375,7 +382,7 @@ class Bot:
         )
 
     def _dispatch_sent_on_loop(self, connection_name, type, target, message):
-        source = self.settings["nickname"]
+        source = self._identity_for_server(connection_name)["nickname"]
         event_type = type
         if type == "privmsg" and target and target[0] in "&#+!":
             event_type = "pubmsg"
@@ -524,19 +531,19 @@ class Bot:
             server.name = server_name
 
             # Monkey-patch to track outgoing messages
-            def patch(obj, func_name, event_type):
+            def patch(obj, func_name, event_type, connection_name):
                 orig = getattr(obj, func_name)
 
-                def wrapped(target, message):
+                def wrapped(target, message, _connection_name=connection_name):
                     orig(target, message)
-                    self._dispatch_sent(server_name, event_type, target, message)
+                    self._dispatch_sent(_connection_name, event_type, target, message)
 
                 setattr(obj, func_name, wrapped)
 
-            patch(server, "privmsg", "privmsg")
-            patch(server, "notice", "notice")
+            patch(server, "privmsg", "privmsg", server_name)
+            patch(server, "notice", "notice", server_name)
             if hasattr(server, "action"):
-                patch(server, "action", "action")
+                patch(server, "action", "action", server_name)
 
             server.buffer_class = jaraco.stream.buffer.LenientDecodingLineBuffer
             use_ssl = "ssl" in server_settings and server_settings["ssl"]
@@ -544,13 +551,14 @@ class Bot:
             ssl_context.check_hostname = False
             ssl_context.verify_mode = ssl.CERT_NONE
             factory = irc.connection.AioFactory(ssl=ssl_context if use_ssl else None)
+            identity = self._identity_for_server(server_name)
             self.loop.run_until_complete(
                 server.connect(
                     server_settings["host"],
                     server_settings["port"],
-                    nickname=self.settings["nickname"],
-                    ircname=self.settings["realname"],
-                    username=self.settings["username"],
+                    nickname=identity["nickname"],
+                    ircname=identity["realname"],
+                    username=identity["username"],
                     password=server_settings.get("password"),
                     connect_factory=factory,
                 )

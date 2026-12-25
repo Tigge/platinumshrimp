@@ -70,6 +70,23 @@ class TestBot(unittest.TestCase):
         )
 
     @patch("bot.settings")
+    def test_dispatch_sent_uses_server_specific_nickname(self, mock_settings):
+        bot = self.create_bot(mock_settings)
+        for identity in ("nickname", "realname", "username"):
+            del bot.settings[identity]
+        bot.settings["servers"]["test_server"].update(
+            {"nickname": "serverbot", "realname": "Server Bot", "username": "serveruser"}
+        )
+        plugin = MagicMock()
+        bot.plugins.append(plugin)
+
+        bot._dispatch_sent_on_loop("test_server", "privmsg", "#spam", "Test!")
+
+        plugin._call.assert_called_once_with(
+            "on_me_pubmsg", "test_server", "serverbot", "#spam", "Test!"
+        )
+
+    @patch("bot.settings")
     def test_command_line_send_message_sends_to_server(self, mock_settings):
         bot = self.create_bot(mock_settings)
         server = MagicMock()
@@ -218,6 +235,15 @@ class TestBot(unittest.TestCase):
             self.loop.run_until_complete(bot.reconnect(connection))
 
         self.assertEqual(connection.connect.await_count, 3)
+        connection.connect.assert_any_await(
+            "irc.example.com",
+            6667,
+            "botnick",
+            password=None,
+            username="botuser",
+            ircname="Bot IRC",
+            connect_factory=None,
+        )
         self.assertEqual(mock_sleep.await_args_list, [call(5), call(10)])
         self.assertEqual(connection.join.call_args_list, [call("#one"), call("#two")])
 
@@ -302,6 +328,11 @@ class TestBot(unittest.TestCase):
         mock_plugin_interface.return_value = plugin_interface_instance
 
         bot = self.create_bot(mock_settings)
+        for identity in ("nickname", "realname", "username"):
+            del bot.settings[identity]
+        bot.settings["servers"]["test_server"].update(
+            {"nickname": "serverbot", "realname": "Server Bot", "username": "serveruser"}
+        )
         with patch("bot.asyncio.new_event_loop", return_value=self.loop):
             with self.assertRaises(SystemExit):
                 bot.run()
@@ -311,6 +342,12 @@ class TestBot(unittest.TestCase):
         reactor_instance.server.assert_called_once()  # Make sure we create the server
         server_mock.connect.assert_called_once()  # Make sure we try to connect to the server
         self.assertIsNone(server_mock.connect.await_args.kwargs["password"])
+        self.assertEqual(
+            server_mock.connect.call_args.kwargs["nickname"],
+            "serverbot",
+        )
+        self.assertEqual(server_mock.connect.call_args.kwargs["ircname"], "Server Bot")
+        self.assertEqual(server_mock.connect.call_args.kwargs["username"], "serveruser")
         reactor_instance.process_forever.assert_called_once()  # Make sure the reactor runs forever
 
 
