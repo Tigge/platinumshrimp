@@ -21,15 +21,13 @@ def validate_settings(settings):
     if not settings:
         logging.error("No settings at all?")
         return False
-    if not settings["nickname"] or not isinstance(settings["nickname"], str):
-        logging.error("Settings is missing nickname field")
-        return False
-    if not settings["realname"] or not isinstance(settings["realname"], str):
-        logging.error("Settings is missing realname field")
-        return False
-    if not settings["username"] or not isinstance(settings["username"], str):
-        logging.error("Settings is missing username field")
-        return False
+    identity_fields = ("nickname", "realname", "username")
+    for identity in identity_fields:
+        if identity in settings and (
+            not isinstance(settings[identity], str) or not settings[identity]
+        ):
+            logging.error("Settings has a misconfigured %s field", identity)
+            return False
     if not settings["servers"]:
         logging.error("Settings is missing servers?")
         return False
@@ -40,6 +38,16 @@ def validate_settings(settings):
         if not isinstance(server, str):
             logging.error("Missing name for server")
             return False
+        for identity in identity_fields:
+            if identity in server_settings:
+                if not isinstance(server_settings[identity], str) or not server_settings[identity]:
+                    logging.error("Server %s has a misconfigured %s setting", server, identity)
+                    return False
+            elif identity not in settings:
+                logging.error(
+                    "Server %s is missing %s and no global default is set", server, identity
+                )
+                return False
         if not server_settings["host"] or not isinstance(server_settings["host"], str):
             logging.error("Got misconfigured host setting")
             return False
