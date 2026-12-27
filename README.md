@@ -3,7 +3,7 @@ platinumshrimp
 
 [![Build status](https://github.com/Tigge/platinumshrimp/workflows/Build/badge.svg)](https://github.com/Tigge/platinumshrimp/actions?query=workflow%3ABuild)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![Packaging: poetry](https://img.shields.io/badge/packaging-poetry-%23299BD7)](https://python-poetry.org/)
+[![Package management: uv](https://img.shields.io/badge/package%20management-uv-%23DE5FE9)](https://docs.astral.sh/uv/)
 
 **platinumshrimp** is a modern, multiprocess IRC bot written in Python 3. It
 is designed for stability, extensibility, and ease of use, featuring a plugin
@@ -46,17 +46,17 @@ sudo apt-get install python3-pip libzmq3-dev
 sudo dnf install python3-devel python3-pip zeromq-devel
 ```
 
-### Install Poetry & Environment
+### Install uv & dependencies
 
 ```bash
-curl -sSL https://install.python-poetry.org/ | python -
-poetry update
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync
 ```
 
 ### Run the Bot
 
 ```bash
-poetry run python bot.py
+uv run python bot.py
 ```
 
 Configuration
@@ -151,7 +151,7 @@ Development
 ### Run Unit Tests
 
 ```bash
-poetry run python -m unittest discover -v
+uv run python -m unittest discover -v
 ```
 
 ### Linting

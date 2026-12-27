@@ -38,11 +38,13 @@ packages = [
     { include = "**/*.py" },
 ]
 
-[tool.poetry.group.dev.dependencies]
-requests-mock = "^1.12.1"
-black = "^26.3.1"
-rope = "^1.13.0"
-coverage = "^7.6.1"
+[dependency-groups]
+dev = [
+    "requests-mock>=1.12.1,<2",
+    "black>=26.3.1,<27",
+    "rope>=1.13.0,<2",
+    "coverage>=7.6.1,<8",
+]
 
 [build-system]
 requires = ["poetry-core>=2.0.0"]
